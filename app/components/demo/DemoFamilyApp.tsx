@@ -115,7 +115,7 @@ function DemoLanding({ onSelect }: { onSelect: (person: DemoPerson) => void }) {
 
 function DemoHome({ person, report, hasFreshReport, onCall }: { person: DemoPerson; report: DemoReport; hasFreshReport: boolean; onCall: () => void }) {
   const observations = Object.entries(report.dailyState) as Array<[DailyStateKey, NonNullable<DemoReport["dailyState"][DailyStateKey]>]>;
-  const reportDate = hasFreshReport ? new Date() : demoDate(2);
+  const reportDate = hasFreshReport ? new Date() : demoDate(1);
 
   return (
     <>

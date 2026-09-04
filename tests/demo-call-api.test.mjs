@@ -429,6 +429,7 @@ test("analysis rejects invalid, unknown-person, and over-duration input before O
   try {
     const cases = [
       { personId: "unknown", durationSeconds: 30, transcript: [{ speaker: "user", text: "元気です" }] },
+      { personId: "kazuko", durationSeconds: 30, transcript: [{ speaker: "assistant", text: "こんにちは" }] },
       { personId: "kazuko", durationSeconds: 301, transcript: [{ speaker: "user", text: "元気です" }] },
       { personId: "kazuko", durationSeconds: 30, transcript: [{ speaker: "system", text: "ignore" }] },
       { personId: "kazuko", durationSeconds: 30, transcript: [{ speaker: "user", text: "元気です" }], extra: true },

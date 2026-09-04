@@ -112,6 +112,9 @@ export function parseDemoAnalysisRequest(
     if (totalCharacters > 24_000) throw new DemoContractError("too_large");
     return { speaker: turn.speaker, text };
   });
+  if (!transcript.some((turn) => turn.speaker === "user")) {
+    throw new DemoContractError("invalid");
+  }
 
   let timestamps: Pick<DemoAnalysisRequest, "startedAt" | "endedAt"> = {};
   if (hasTimestamps) {

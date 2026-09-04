@@ -151,10 +151,10 @@ export default function DemoRecordsView({
 }) {
   const records = useMemo<DemoRecordEntry[]>(() => hasFreshReport ? [
     { report, date: demoDate(0), title: "MIMORIAとの会話で更新" },
-    { report: person.report, date: demoDate(2), title: "前回の記録" },
+    { report: person.report, date: demoDate(1), title: "前回の記録" },
     ...historicalRecords(person),
   ] : [
-    { report: person.report, date: demoDate(2), title: "前回の記録" },
+    { report: person.report, date: demoDate(1), title: "前回の記録" },
     ...historicalRecords(person),
   ], [hasFreshReport, person, report]);
   const initialDate = useMemo(() => calendarDate(records[0].date), [records]);
