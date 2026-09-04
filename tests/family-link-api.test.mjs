@@ -16,6 +16,16 @@ async function request(body) {
   }), { ASSETS: { fetch: async () => new Response("Not found", { status: 404 }) } }, { waitUntil() {}, passThroughOnException() {} });
 }
 
+async function deleteRequest() {
+  const workerUrl = new URL("../dist/server/index.js", import.meta.url);
+  workerUrl.searchParams.set("family-unlink-test", `${Date.now()}-${Math.random()}`);
+  const { default: worker } = await import(workerUrl.href);
+  return worker.fetch(new Request("http://localhost/api/family/link", {
+    method: "DELETE",
+    headers: { authorization: "Bearer valid-session" },
+  }), { ASSETS: { fetch: async () => new Response("Not found", { status: 404 }) } }, { waitUntil() {}, passThroughOnException() {} });
+}
+
 test("links the authenticated Google user using only a shared family id", async () => {
   const originalFetch = globalThis.fetch;
   const saved = { ...process.env };
@@ -47,4 +57,30 @@ test("migration derives one target and restricts the linking function", async ()
   assert.match(sql, /on conflict \(auth_user_id\) do update/);
   assert.match(sql, /revoke execute[\s\S]*from public, anon, authenticated/i);
   assert.match(sql, /grant execute[\s\S]*to service_role/i);
+});
+
+test("unlinks only the authenticated Google user's family account", async () => {
+  const originalFetch = globalThis.fetch;
+  const saved = { ...process.env };
+  process.env.NEXT_PUBLIC_SUPABASE_URL = "https://supabase.example";
+  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "publishable";
+  process.env.SUPABASE_URL = "https://data.example";
+  process.env.SUPABASE_SECRET_KEY = "server-secret";
+  const calls = [];
+  globalThis.fetch = async (input, init) => {
+    const url = new URL(String(input));
+    if (url.pathname === "/auth/v1/user") return Response.json({ id: authUserId });
+    calls.push({ url, method: init?.method });
+    return new Response(null, { status: 204 });
+  };
+  try {
+    assert.equal((await deleteRequest()).status, 204);
+    assert.equal(calls[0].method, "DELETE");
+    assert.equal(calls[0].url.pathname, "/rest/v1/family_account");
+    assert.equal(calls[0].url.searchParams.get("auth_user_id"), `eq.${authUserId}`);
+  } finally {
+    globalThis.fetch = originalFetch;
+    for (const key of Object.keys(process.env)) if (!(key in saved)) delete process.env[key];
+    Object.assign(process.env, saved);
+  }
 });
