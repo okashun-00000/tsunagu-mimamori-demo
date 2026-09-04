@@ -16,6 +16,7 @@ import {
   PATCH as patchFamilySettings,
 } from "../app/api/family/settings/route.js";
 import { POST as postDemoAnalyze } from "../app/api/demo/analyze/route.js";
+import { GET as getDemoRecords } from "../app/api/demo/records/route.js";
 import { POST as postDemoRealtime } from "../app/api/demo/realtime/route.js";
 import { POST as postCallResults } from "../app/api/internal/call-results/route.js";
 import { POST as postFamilyCareSettings } from "../app/api/internal/family-care-settings/route.js";
@@ -32,6 +33,7 @@ import {
 
 const routes = new Map<string, VercelApiRoute>([
   ["/api/demo/analyze", new Map([["POST", postDemoAnalyze]])],
+  ["/api/demo/records", new Map([["GET", getDemoRecords]])],
   ["/api/demo/realtime", new Map([["POST", postDemoRealtime]])],
   ["/api/family/conversation-context", new Map([
     ["GET", getConversationContext],

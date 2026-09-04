@@ -179,12 +179,9 @@ export function parseFamilyRecordsRange(
   };
 }
 
-function validateInputs(config: FamilyHomeConfig, scope: FamilyHomeTarget) {
+function validateConfig(config: FamilyHomeConfig) {
   if (!config.supabaseUrl || !config.supabaseSecretKey) {
     throw new FamilyRecordsQueryError("configuration", 0);
-  }
-  if (!validUuid(scope.familyId) || !validUuid(scope.personId) || !validUuid(scope.elderlyUserId)) {
-    throw new FamilyRecordsQueryError("scope", 0);
   }
   try {
     const url = new URL(config.supabaseUrl);
@@ -195,6 +192,38 @@ function validateInputs(config: FamilyHomeConfig, scope: FamilyHomeTarget) {
     if (error instanceof FamilyRecordsQueryError) throw error;
     throw new FamilyRecordsQueryError("configuration", 0);
   }
+}
+
+function validateInputs(config: FamilyHomeConfig, scope: FamilyHomeTarget) {
+  validateConfig(config);
+  if (!validUuid(scope.familyId) || !validUuid(scope.personId) || !validUuid(scope.elderlyUserId)) {
+    throw new FamilyRecordsQueryError("scope", 0);
+  }
+}
+
+export async function resolveFamilyRecordsTarget(
+  config: FamilyHomeConfig,
+  familyId: string,
+  personId: string,
+  options: { fetchImpl?: typeof fetch } = {},
+): Promise<FamilyHomeTarget> {
+  if (!validUuid(familyId) || !validUuid(personId)) {
+    throw new FamilyRecordsQueryError("scope", 0);
+  }
+  validateConfig(config);
+
+  const rows = await selectRows<{ elderly_user_id: unknown }>(config, "person", {
+    select: "elderly_user_id",
+    id: `eq.${personId}`,
+    family_id: `eq.${familyId}`,
+    limit: "1",
+  }, options.fetchImpl ?? fetch);
+  const elderlyUserId = rows[0]?.elderly_user_id;
+  if (rows.length !== 1 || !validUuid(elderlyUserId)) {
+    throw new FamilyRecordsQueryError("person", 404);
+  }
+
+  return { familyId, personId, elderlyUserId };
 }
 
 function serviceUrl(config: FamilyHomeConfig, table: string) {

@@ -6,6 +6,7 @@ import { dispatchVercelApiRequest } from "../lib/vercel-api-routing.ts";
 
 const expectedRoutes = new Map([
   ["/api/demo/analyze", ["POST"]],
+  ["/api/demo/records", ["GET"]],
   ["/api/demo/realtime", ["POST"]],
   ["/api/family/conversation-context", ["GET", "POST", "DELETE"]],
   ["/api/family/home", ["GET"]],

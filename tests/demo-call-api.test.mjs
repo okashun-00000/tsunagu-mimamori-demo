@@ -528,6 +528,91 @@ test("POST /api/demo/analyze stores only the summarized result for the selected 
   }
 });
 
+test("GET /api/demo/records restores the latest summarized database result", async () => {
+  const saved = saveEnvironment();
+  const originalFetch = globalThis.fetch;
+  configureLocalDemo();
+  process.env.SUPABASE_URL = "https://personal-demo.supabase.co";
+  process.env.SUPABASE_SECRET_KEY = "sb_secret_personal_demo_test";
+
+  const familyId = "10000000-0000-4000-8000-000000000102";
+  const personId = "30000000-0000-4000-8000-000000000102";
+  const elderlyUserId = "20000000-0000-4000-8000-000000000102";
+  const conversationId = "60000000-0000-4000-8000-000000000102";
+  const requestedTables = [];
+
+  globalThis.fetch = async (input, init) => {
+    const url = new URL(String(input));
+    requestedTables.push(url.pathname);
+    assert.equal(new Headers(init?.headers).get("apikey"), process.env.SUPABASE_SECRET_KEY);
+
+    if (url.pathname.endsWith("/rest/v1/person")) {
+      assert.equal(url.searchParams.get("family_id"), `eq.${familyId}`);
+      assert.equal(url.searchParams.get("id"), `eq.${personId}`);
+      return Response.json([{ elderly_user_id: elderlyUserId }]);
+    }
+    if (url.pathname.endsWith("/rest/v1/daily_state")) {
+      assert.equal(url.searchParams.get("elderly_user_id"), `eq.${elderlyUserId}`);
+      return Response.json([{
+        id: "70000000-0000-4000-8000-000000000102",
+        conversation_id: conversationId,
+        observed_at: "2026-09-05T06:01:12.000Z",
+        overall_status: "normal",
+        meal_status: "朝ごはんを食べた。",
+        sleep_status: "",
+        outing_status: "",
+        mood_status: "",
+        activity_status: "",
+        physical_condition_status: "体調はいつも通り。",
+        ai_insight: "食事や体調に特に問題はありません。",
+        family_summary: "正一さんはいつも通りのお元気な様子で安心しました。",
+      }]);
+    }
+    if (url.pathname.endsWith("/rest/v1/observation")) {
+      assert.equal(url.searchParams.get("family_id"), `eq.${familyId}`);
+      assert.equal(url.searchParams.get("person_id"), `eq.${personId}`);
+      return Response.json([]);
+    }
+    if (url.pathname.endsWith("/rest/v1/conversation")) {
+      assert.equal(url.searchParams.get("elderly_user_id"), `eq.${elderlyUserId}`);
+      return Response.json([{
+        id: conversationId,
+        started_at: "2026-09-05T06:00:00.000Z",
+        ended_at: "2026-09-05T06:01:12.000Z",
+        summary: "朝食を食べ、体調は普段通りで、娘からの電話を楽しみにしています。",
+      }]);
+    }
+    throw new Error(`unexpected request: ${url}`);
+  };
+
+  try {
+    const response = await apiRequest("/api/demo/records?personId=yuko", { method: "GET" });
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("cache-control"), "private, no-store");
+    const payload = await response.json();
+    assert.equal(payload.personId, "yuko");
+    assert.equal(payload.generatedAt, "2026-09-05T06:00:00.000Z");
+    assert.equal(payload.report.summary, "朝食を食べ、体調は普段通りで、娘からの電話を楽しみにしています。");
+    assert.equal(payload.report.statusLabel, "普段通りです");
+    assert.equal(payload.report.durationSeconds, 72);
+    assert.deepEqual(payload.report.dailyState.meal, {
+      label: "食事",
+      summary: "朝ごはんを食べた。",
+      source: "self_reported",
+    });
+    assert.deepEqual(payload.report.dailyState.physical_condition, {
+      label: "体調",
+      summary: "体調はいつも通り。",
+      source: "self_reported",
+    });
+    assert.equal(JSON.stringify(payload).includes("transcript"), false);
+    assert.equal(requestedTables.length, 4);
+  } finally {
+    globalThis.fetch = originalFetch;
+    restoreEnvironment(saved);
+  }
+});
+
 test("analysis rejects invalid, unknown-person, and over-duration input before OpenAI", async () => {
   const saved = saveEnvironment();
   const originalFetch = globalThis.fetch;

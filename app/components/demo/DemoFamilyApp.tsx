@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { DailyStateKey } from "../../types/family-care";
 import {
   demoDate,
@@ -211,6 +211,32 @@ export default function DemoFamilyApp() {
   const [view, setView] = useState<DemoView>("home");
   const [latestReport, setLatestReport] = useState<DemoReport | null>(null);
   const person = demoPeople.find((item) => item.id === selectedId) ?? null;
+
+  useEffect(() => {
+    if (!selectedId) return undefined;
+    let active = true;
+
+    void fetch(`/api/demo/records?personId=${encodeURIComponent(selectedId)}`, {
+      cache: "no-store",
+    })
+      .then(async (response) => {
+        if (!response.ok) return null;
+        const payload = await response.json() as { report?: DemoReport | null };
+        return payload.report ?? null;
+      })
+      .then((report) => {
+        if (!active || !report) return;
+        setLatestReport(report);
+        window.sessionStorage.setItem(storageKey(selectedId), JSON.stringify(report));
+      })
+      .catch(() => {
+        // The seeded judge demo remains usable if the read endpoint is temporarily unavailable.
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [selectedId]);
 
   if (!person) {
     return <DemoLanding onSelect={(next) => { setSelectedId(next.id); setLatestReport(readStoredReport(next.id)); setView("home"); }} />;
