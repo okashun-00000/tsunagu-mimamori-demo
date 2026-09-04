@@ -88,10 +88,10 @@ test("renders the judge call demo without database persistence", async () => {
   assert.match(html, /<meta name="robots" content="noindex, nofollow"/i);
   assert.match(html, /体験デモ/);
   assert.match(html, /すべて仮データ/);
-  assert.match(html, /山田 和子/);
-  assert.match(html, /祖母.*78.*歳/s);
-  assert.match(html, /裕子さん/);
-  assert.match(html, /敏夫さん/);
+  assert.match(html, /佐藤 春子/);
+  assert.match(html, /母.*78.*歳/s);
+  assert.match(html, /鈴木 正一/);
+  assert.match(html, /高橋 文子/);
   assert.match(html, /MIMORIAとの会話を体験できます/);
 
   const source = demoSources.join("\n");
@@ -102,7 +102,7 @@ test("renders the judge call demo without database persistence", async () => {
   assert.match(source, /conversation\.item\.added/);
   assert.match(source, /previous_item_id/);
   assert.match(source, /今回のログを消去/);
-  assert.match(source, /sessionStorage\.removeItem\(storageKey\)/);
+  assert.match(source, /sessionStorage\.removeItem\(storageKey\(person\.id\)\)/);
   assert.match(source, /AUGUST_2026_RECORDS/);
   assert.match(source, /過去の記録/);
   assert.doesNotMatch(source, /localStorage|cookieStore|document\.cookie|indexedDB|XMLHttpRequest|sendBeacon|\/api\/internal\//i);

@@ -112,6 +112,9 @@ test("POST /api/demo/realtime proxies only SDP and server-side session configura
     assert.equal(session.audio.input.turn_detection.create_response, true);
     assert.equal(session.audio.input.turn_detection.interrupt_response, true);
     assert.equal(session.audio.output.voice, "marin");
+    assert.match(session.instructions, /佐藤 春子/);
+    assert.match(session.instructions, /週末に公園へ行けたか/);
+    assert.match(session.instructions, /こんにちは、春子さん/);
     assert.equal(JSON.stringify(session).includes(process.env.OPENAI_API_KEY), false);
     return new Response(answerSdp, { status: 201, headers: { "content-type": "application/sdp" } });
   };
@@ -133,7 +136,40 @@ test("POST /api/demo/realtime proxies only SDP and server-side session configura
   }
 });
 
-test("realtime demo rejects other people and oversized SDP before OpenAI", async () => {
+test("realtime demo accepts all three configured people with their top-priority topic", async () => {
+  const saved = saveEnvironment();
+  const originalFetch = globalThis.fetch;
+  configureLocalDemo();
+  const expected = new Map([
+    ["kazuko", "週末に公園へ行けたか"],
+    ["yuko", "食欲低下とだるさ"],
+    ["toshio", "頭の重さがぶり返していないか"],
+  ]);
+  let currentPerson = "";
+  globalThis.fetch = async (input, init) => {
+    assert.equal(String(input), "https://api.openai.com/v1/realtime/calls");
+    const session = JSON.parse(String(init?.body.get("session")));
+    assert.match(session.instructions, new RegExp(expected.get(currentPerson)));
+    return new Response(answerSdp, { status: 201, headers: { "content-type": "application/sdp" } });
+  };
+
+  try {
+    for (const personId of expected.keys()) {
+      currentPerson = personId;
+      const response = await apiRequest(`/api/demo/realtime?personId=${personId}`, {
+        body: offerSdp,
+        headers: { "content-type": "application/sdp" },
+      });
+      assert.equal(response.status, 200);
+      assert.equal(response.headers.get("x-demo-conversation-context"), "configured");
+    }
+  } finally {
+    globalThis.fetch = originalFetch;
+    restoreEnvironment(saved);
+  }
+});
+
+test("realtime demo rejects unknown people and oversized SDP before OpenAI", async () => {
   const saved = saveEnvironment();
   const originalFetch = globalThis.fetch;
   configureLocalDemo();
@@ -144,7 +180,7 @@ test("realtime demo rejects other people and oversized SDP before OpenAI", async
   };
 
   try {
-    const wrongPerson = await apiRequest("/api/demo/realtime?personId=yuko", {
+    const wrongPerson = await apiRequest("/api/demo/realtime?personId=unknown", {
       body: offerSdp,
       headers: { "content-type": "application/sdp" },
     });
@@ -288,6 +324,8 @@ test("production demo accepts a valid Supabase session and hashes its identity",
   process.env.VERCEL = "1";
   process.env.NEXT_PUBLIC_SUPABASE_URL = "https://supabase.example";
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_test";
+  process.env.SUPABASE_URL = "https://supabase.example";
+  process.env.SUPABASE_PUBLISHABLE_KEY = "sb_publishable_test";
   let safetyIdentifier = "";
 
   globalThis.fetch = async (input, init) => {
@@ -390,7 +428,7 @@ test("analysis rejects invalid, unknown-person, and over-duration input before O
 
   try {
     const cases = [
-      { personId: "yuko", durationSeconds: 30, transcript: [{ speaker: "user", text: "元気です" }] },
+      { personId: "unknown", durationSeconds: 30, transcript: [{ speaker: "user", text: "元気です" }] },
       { personId: "kazuko", durationSeconds: 301, transcript: [{ speaker: "user", text: "元気です" }] },
       { personId: "kazuko", durationSeconds: 30, transcript: [{ speaker: "system", text: "ignore" }] },
       { personId: "kazuko", durationSeconds: 30, transcript: [{ speaker: "user", text: "元気です" }], extra: true },

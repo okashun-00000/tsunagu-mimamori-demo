@@ -26,15 +26,17 @@ const navigation: ReadonlyArray<{ id: Exclude<DemoView, "call">; label: string; 
   { id: "settings", label: "設定", icon: "settings" },
 ];
 
-const storageKey = "mimoria:judge-demo:kazuko";
+function storageKey(personId: DemoPerson["id"]) {
+  return `mimoria:judge-demo:${personId}`;
+}
 
-function readStoredReport(): DemoReport | null {
+function readStoredReport(personId: DemoPerson["id"]): DemoReport | null {
   if (typeof window === "undefined") return null;
   try {
-    const saved = window.sessionStorage.getItem(storageKey);
+    const saved = window.sessionStorage.getItem(storageKey(personId));
     return saved ? JSON.parse(saved) as DemoReport : null;
   } catch {
-    window.sessionStorage.removeItem(storageKey);
+    window.sessionStorage.removeItem(storageKey(personId));
     return null;
   }
 }
@@ -121,7 +123,7 @@ function DemoHome({ person, report, hasFreshReport, onCall }: { person: DemoPers
         <section className="demo-call-entry">
           <div>
             <span className="demo-live-dot" aria-hidden="true" />
-            <div><strong>MIMORIAとの会話を体験</strong><p>和子さんになって、MIMORIAとお話しください</p></div>
+            <div><strong>MIMORIAとの会話を体験</strong><p>{person.name}になって、MIMORIAとお話しください</p></div>
           </div>
           <button type="button" onClick={onCall}>MIMORIAとの会話を試す <span aria-hidden="true">→</span></button>
         </section>
@@ -207,16 +209,16 @@ function DemoNavigation({ view, onChange }: { view: DemoView; onChange: (view: D
 export default function DemoFamilyApp() {
   const [selectedId, setSelectedId] = useState<DemoPerson["id"] | null>(null);
   const [view, setView] = useState<DemoView>("home");
-  const [latestReport, setLatestReport] = useState<DemoReport | null>(() => readStoredReport());
+  const [latestReport, setLatestReport] = useState<DemoReport | null>(null);
   const person = demoPeople.find((item) => item.id === selectedId) ?? null;
 
   if (!person) {
-    return <DemoLanding onSelect={(next) => { setSelectedId(next.id); setLatestReport(next.id === "kazuko" ? readStoredReport() : null); setView("home"); }} />;
+    return <DemoLanding onSelect={(next) => { setSelectedId(next.id); setLatestReport(readStoredReport(next.id)); setView("home"); }} />;
   }
 
-  const report = latestReport && person.id === "kazuko" ? latestReport : person.report;
+  const report = latestReport ?? person.report;
   const resetDemoReport = () => {
-    window.sessionStorage.removeItem(storageKey);
+    window.sessionStorage.removeItem(storageKey(person.id));
     setLatestReport(null);
     setView("home");
   };
@@ -227,7 +229,7 @@ export default function DemoFamilyApp() {
       <div className="demo-mode-strip">
         <span>体験デモ</span>
         <p>{person.name}の家族画面を表示しています。データベースへの保存は行いません。</p>
-        {latestReport && person.id === "kazuko" ? (
+        {latestReport ? (
           <button type="button" onClick={resetDemoReport}>今回のログを消去</button>
         ) : null}
       </div>
@@ -242,7 +244,7 @@ export default function DemoFamilyApp() {
             onCancel={() => setView("home")}
             onComplete={(nextReport) => {
               setLatestReport(nextReport);
-              window.sessionStorage.setItem(storageKey, JSON.stringify(nextReport));
+              window.sessionStorage.setItem(storageKey(person.id), JSON.stringify(nextReport));
               setView("home");
             }}
           />

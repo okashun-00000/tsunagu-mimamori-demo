@@ -1,6 +1,8 @@
 import type { DemoObservation, DemoReport } from "./demo-data.js";
-
-export const DEMO_CALL_PERSON_ID = "kazuko" as const;
+import {
+  isDemoCallPersonId,
+  type DemoCallPersonId,
+} from "./demo-call-subjects.js";
 
 export const DEMO_DAILY_STATE_KEYS = [
   "meal",
@@ -11,7 +13,7 @@ export const DEMO_DAILY_STATE_KEYS = [
   "physical_condition",
 ] as const;
 
-export type DemoCallPersonId = typeof DEMO_CALL_PERSON_ID;
+export type { DemoCallPersonId } from "./demo-call-subjects.js";
 export type DemoTranscriptSpeaker = "user" | "assistant";
 export type DemoTranscriptTurn = {
   speaker: DemoTranscriptSpeaker;
@@ -84,7 +86,7 @@ export function parseDemoAnalysisRequest(
   if (!hasExactKeys(value, expectedKeys)) {
     throw new DemoContractError("invalid");
   }
-  if (value.personId !== DEMO_CALL_PERSON_ID) throw new DemoContractError("invalid");
+  if (!isDemoCallPersonId(value.personId)) throw new DemoContractError("invalid");
   if (
     !Number.isInteger(value.durationSeconds)
     || (value.durationSeconds as number) < 1
@@ -128,7 +130,7 @@ export function parseDemoAnalysisRequest(
   }
 
   return {
-    personId: DEMO_CALL_PERSON_ID,
+    personId: value.personId,
     durationSeconds: value.durationSeconds as number,
     transcript,
     ...timestamps,

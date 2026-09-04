@@ -1,4 +1,4 @@
-import { DEMO_CALL_PERSON_ID } from "../../../demo/demo-call-contract.js";
+import { isDemoCallPersonId } from "../../../demo/demo-call-subjects.js";
 import { authorizeDemoApiRequest } from "../../../lib/demo-api-auth.js";
 import {
   createDemoRealtimeCall,
@@ -40,14 +40,14 @@ export async function POST(request: Request) {
   const personIds = url.searchParams.getAll("personId");
   if (
     personIds.length !== 1
-    || personIds[0] !== DEMO_CALL_PERSON_ID
+    || !isDemoCallPersonId(personIds[0])
   ) {
     return errorResponse(403, "person_not_available");
   }
 
   try {
     const result = await createDemoRealtimeCall({
-      personId: DEMO_CALL_PERSON_ID,
+      personId: personIds[0],
       sdp: await readBoundedSdp(request),
       safetyIdentifier: authorization.safetyIdentifier,
     });
@@ -57,6 +57,7 @@ export async function POST(request: Request) {
         "Cache-Control": "private, no-store",
         "Content-Type": "application/sdp",
         "X-Demo-Max-Duration-Seconds": String(result.maximumSeconds),
+        "X-Demo-Conversation-Context": result.contextSource,
       },
     });
   } catch (error) {

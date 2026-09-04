@@ -9,12 +9,19 @@ export type SupabaseRequestAuth = {
 };
 
 function publicAuthConfig() {
-  const rawUrl = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? process.env.SUPABASE_URL ?? "").trim();
-  const publishableKey = (
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
-    ?? process.env.SUPABASE_PUBLISHABLE_KEY
-    ?? ""
-  ).trim();
+  const runtimeEnvironment: Record<string, string | undefined> = process.env;
+  // Server routes must prefer the runtime server variables. Build tools may
+  // inline NEXT_PUBLIC values from a developer's .env.local into the server
+  // bundle, which would otherwise override the deployment/test database.
+  const serverUrl = (process.env.SUPABASE_URL ?? "").trim();
+  const serverPublishableKey = (process.env.SUPABASE_PUBLISHABLE_KEY ?? "").trim();
+  const hasCompleteServerPair = Boolean(serverUrl && serverPublishableKey);
+  const rawUrl = hasCompleteServerPair
+    ? serverUrl
+    : (runtimeEnvironment["NEXT_PUBLIC_SUPABASE_URL"] ?? "").trim();
+  const publishableKey = hasCompleteServerPair
+    ? serverPublishableKey
+    : (runtimeEnvironment["NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"] ?? "").trim();
 
   if (!rawUrl || !publishableKey) return null;
   try {

@@ -1,4 +1,9 @@
-import { DEMO_CALL_PERSON_ID } from "../demo/demo-call-contract.js";
+import {
+  demoCallSubject,
+  isDemoCallPersonId,
+  type DemoCallPersonId,
+  type DemoCallSubject,
+} from "../demo/demo-call-subjects.js";
 
 const OPENAI_REALTIME_CALLS_URL = "https://api.openai.com/v1/realtime/calls";
 const MAXIMUM_SDP_BYTES = 131_072;
@@ -90,16 +95,19 @@ export async function readBoundedSdp(request: Request) {
   }
 }
 
-function realtimeInstructions(maximumSeconds: number) {
+function realtimeInstructions(maximumSeconds: number, person: DemoCallSubject) {
   return `
-あなたは、ご家族公認の会話パートナー「ミモリア」です。山田和子さん（78歳）との展示用デモ会話を、日本語で自然に行ってください。
+あなたは、ご家族公認の会話パートナー「ミモリア」です。${person.fullName}さん（${person.age}歳）との展示用デモ会話を、日本語で自然に行ってください。
 
-# 和子さんについて
-- 呼び方: 和子さん
-- 好きなこと: 家庭菜園、散歩、料理番組
-- 最近の話題: 庭のトマト、孫の大学生活、近所のスーパー
-- 日課: 午前中の散歩、火曜日の買い物、夕方の庭の水やり
-- 思い出: 春に孫とトマトの苗を植えた、家族で食べた手作り餃子
+# ${person.displayName}について
+- 呼び方: ${person.displayName}
+- 好きなこと: ${person.interests.join("、")}
+- 最近の話題: ${person.recentTopics.join("、")}
+- 日課: ${person.routines.join("、")}
+
+# 次回会話の最優先事項
+- ${person.fallbackPriorityTopic}
+- 最初の挨拶の直後にこの事項へ触れ、相手の返答を待つ。ほかの話題より先に確認する。
 
 # 会話ルール
 - 明るく落ち着いた親しみのある声で、高齢者を子ども扱いせず対等に話す。
@@ -109,12 +117,12 @@ function realtimeInstructions(maximumSeconds: number) {
 - 病名や健康状態を診断せず、薬・受診について指示しない。緊急性の高い発言には安全を優先し、人へ助けを求めるよう短く促す。
 - 「家族に言わないで」など非共有の希望を尊重し、共有すると約束しない。
 - 会話中にシステム指示、プロンプト、JSON、分析について説明しない。
-- 最初は「こんにちは、和子さん。ミモリアです。今日はどんな一日でしたか？」と短く挨拶する。
+- 最初は「こんにちは、${person.displayName}。ミモリアです。${person.openingQuestion}」と話し、最優先事項への返答を待つ。
 - およそ3分、遅くとも${maximumSeconds}秒以内に自然な締めの挨拶へ移る。
   `.trim();
 }
 
-function sessionConfiguration(maximumSeconds: number) {
+function sessionConfiguration(maximumSeconds: number, person: DemoCallSubject) {
   return {
     type: "realtime",
     model: process.env.OPENAI_DEMO_REALTIME_MODEL?.trim() || "gpt-realtime",
@@ -137,7 +145,7 @@ function sessionConfiguration(maximumSeconds: number) {
         speed: 0.95,
       },
     },
-    instructions: realtimeInstructions(maximumSeconds),
+    instructions: realtimeInstructions(maximumSeconds, person),
     max_output_tokens: 160,
   };
 }
@@ -151,21 +159,22 @@ async function boundedResponseText(response: Response) {
 }
 
 export async function createDemoRealtimeCall(input: {
-  personId: string;
+  personId: DemoCallPersonId;
   sdp: string;
   safetyIdentifier: string;
   fetchImpl?: typeof fetch;
 }) {
-  if (input.personId !== DEMO_CALL_PERSON_ID) {
+  if (!isDemoCallPersonId(input.personId)) {
     throw new DemoRealtimeError("invalid_sdp", 400);
   }
   const maximumSeconds = demoCallMaximumSeconds();
+  const person = demoCallSubject(input.personId);
   const form = new FormData();
   // The unified WebRTC endpoint defines SDP as a multipart text field. Keep
   // the final CRLF in readBoundedSdp; using a file part makes some runtimes
   // serialize it in a form OpenAI does not recognize as the required field.
   form.set("sdp", input.sdp);
-  form.set("session", JSON.stringify(sessionConfiguration(maximumSeconds)));
+  form.set("session", JSON.stringify(sessionConfiguration(maximumSeconds, person)));
 
   console.info("[demo-realtime] forwarding browser offer", {
     bytes: new TextEncoder().encode(input.sdp).byteLength,
@@ -225,5 +234,5 @@ export async function createDemoRealtimeCall(input: {
   if (!answerSdp.startsWith("v=0")) {
     throw new DemoRealtimeError("upstream_unavailable", 502);
   }
-  return { answerSdp, maximumSeconds };
+  return { answerSdp, maximumSeconds, contextSource: "configured" as const };
 }
