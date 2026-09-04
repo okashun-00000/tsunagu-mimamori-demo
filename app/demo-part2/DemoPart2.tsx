@@ -30,7 +30,7 @@ export default function DemoPart2() {
     const token = await accessToken();
     if (!token) {
       setAction("error");
-      setMessage("ログイン状態を確認できません。再ログインしてください。");
+      setMessage("DBと連携するにはGoogleログインが必要です。下のログインボタンから続けてください。");
       return;
     }
     const response = await fetch("/api/family/link", {
@@ -80,6 +80,7 @@ export default function DemoPart2() {
         <label htmlFor="family-id">Family ID</label><div><input id="family-id" value={familyId} onChange={(event) => setFamilyId(event.target.value)} placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" autoComplete="off" required/><button disabled={action === "linking"}>{action === "linking" ? "連携中…" : "入力したIDで連携"}</button></div>
       </form>}
       {message ? <p className={action === "error" ? styles.error : styles.message} role="status">{message}</p> : null}
+      {action === "error" && message.includes("Googleログイン") ? <a href="/login?next=%2Fdemo-part2" style={{ display: "inline-flex", marginTop: 12, minHeight: 46, padding: "8px 16px", alignItems: "center", borderRadius: 12, background: "#244f7d", color: "#fff", fontWeight: 800, textDecoration: "none" }}>Googleアカウントでログインする</a> : null}
     </section>
     <section className={styles.ids}><h2>コピー用テストFamily ID</h2><p>ここで選んでも自動連携はされません。IDをコピーして上の入力欄へ貼り付けます。</p>{testFamilies.map((family) => <article key={family.id}><div><strong>{family.name}</strong><span>{family.scenario}</span><code>{family.id}</code></div><button type="button" onClick={() => { setFamilyId(family.id); setLinkedId(null); setAction("idle"); setMessage("入力欄へセットしました。内容を確認して連携ボタンを押してください。"); void navigator.clipboard.writeText(family.id); }}>IDをコピーして入力欄へ</button></article>)}</section>
   </main>;
