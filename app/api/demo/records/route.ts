@@ -64,10 +64,7 @@ export async function GET(request: Request) {
   if (!authorization.authorized) return authorization.response;
 
   const url = new URL(request.url);
-  if (
-    url.searchParams.getAll("personId").length !== 1
-    || [...url.searchParams.keys()].some((key) => key !== "personId")
-  ) {
+  if (url.searchParams.getAll("personId").length !== 1) {
     return errorResponse(400, "invalid_request", "表示するご家族を確認してください。");
   }
   const personId = url.searchParams.get("personId");
