@@ -4,7 +4,7 @@ const workerUrl = new URL("../dist/server/index.js", import.meta.url);
 workerUrl.searchParams.set("vercel-static-build", Date.now().toString());
 
 const { default: worker } = await import(workerUrl.href);
-const routes = ["/", "/records", "/profile", "/settings", "/login", "/auth/callback", "/demo", "/legacy"];
+const routes = ["/", "/records", "/profile", "/settings", "/login", "/auth/callback", "/demo", "/demo-part2", "/legacy"];
 const environment = {
   ASSETS: { fetch: async () => new Response("Not found", { status: 404 }) },
 };
