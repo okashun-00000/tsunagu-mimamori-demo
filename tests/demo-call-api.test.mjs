@@ -113,6 +113,7 @@ test("POST /api/demo/realtime proxies only SDP and server-side session configura
     assert.equal(session.audio.input.turn_detection.create_response, true);
     assert.equal(session.audio.input.turn_detection.interrupt_response, true);
     assert.equal(session.audio.output.voice, "marin");
+    assert.equal(session.max_output_tokens, 320);
     assert.match(session.instructions, /佐藤 春子/);
     assert.match(session.instructions, /週末に公園へ行けたか/);
     assert.match(session.instructions, /こんにちは、春子さん/);

@@ -174,7 +174,10 @@ function sessionConfiguration(
       },
     },
     instructions: realtimeInstructions(maximumSeconds, person, familyMessage),
-    max_output_tokens: 160,
+    // Family messages make the opening turn longer than the original health
+    // check. Leave enough room to finish the message before waiting for the
+    // person's response.
+    max_output_tokens: 320,
   };
 }
 
