@@ -48,7 +48,7 @@ function DemoHeader({ onBack }: { onBack?: () => void }) {
             <span aria-hidden="true">‹</span> 体験する人を選ぶ
           </button>
         ) : (
-          <a className="demo-back-button" href="/login">
+          <a className="demo-back-button" href="/login?logout=1">
             <span aria-hidden="true">‹</span> ログイン画面へ戻る
           </a>
         )}

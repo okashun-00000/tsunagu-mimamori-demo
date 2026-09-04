@@ -27,6 +27,15 @@ export function GoogleLoginScreen() {
 
     const supabase = getSupabaseBrowserClient();
     if (!supabase) return;
+    if (params.get("logout") === "1") {
+      setIsSubmitting(true);
+      void supabase.auth.signOut({ scope: "local" }).then(({ error }) => {
+        if (error) setErrorMessage("ログアウトを完了できませんでした。もう一度お試しください。");
+        window.history.replaceState(null, "", "/login");
+        setIsSubmitting(false);
+      });
+      return;
+    }
     void supabase.auth.getUser().then(({ data }) => {
       if (data.user) window.location.replace(returnPath);
     });
