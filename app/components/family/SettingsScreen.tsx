@@ -115,6 +115,7 @@ export function SettingsScreen() {
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [retryNonce, setRetryNonce] = useState(0);
+  const [leaveState, setLeaveState] = useState<"idle" | "leaving" | "failed">("idle");
   const activeAuthUserId = useRef<string | null>(null);
   const requestSequence = useRef(0);
 
@@ -297,6 +298,26 @@ export function SettingsScreen() {
 
   const busy = saveState === "saving";
 
+  async function leaveFamily() {
+    if (leaveState === "leaving" || !window.confirm("現在の家族IDから退出しますか？家族のデータ本体は削除されません。")) return;
+    setLeaveState("leaving");
+    const session = (await getSupabaseBrowserClient()?.auth.getSession())?.data.session;
+    if (!session?.access_token) {
+      window.location.assign("/login?next=%2Ffamily%2Fsetup");
+      return;
+    }
+    try {
+      const response = await fetch("/api/family/link", {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${session.access_token}` },
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      window.location.replace("/family/setup");
+    } catch {
+      setLeaveState("failed");
+    }
+  }
+
   return (
     <FamilyScreenShell
       active="settings"
@@ -375,6 +396,15 @@ export function SettingsScreen() {
           </div>
         </form>
       )}
+      {loadState === "ready" ? (
+        <section className="family-panel family-leave-panel">
+          <div><h2>Family IDとの連携</h2><p>現在の家族から退出して、別のFamily IDを入力できます。保存済みの家族データは削除されません。</p></div>
+          <button type="button" disabled={leaveState === "leaving"} onClick={() => void leaveFamily()}>
+            {leaveState === "leaving" ? "退出しています…" : "この家族IDから退出"}
+          </button>
+          {leaveState === "failed" ? <p className="family-leave-error" role="alert">退出できませんでした。通信状態を確認して、もう一度お試しください。</p> : null}
+        </section>
+      ) : null}
       <AccountSettings />
     </FamilyScreenShell>
   );

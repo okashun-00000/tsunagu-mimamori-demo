@@ -84,6 +84,11 @@ export function GoogleLoginScreen() {
           <small>Googleログインなしで体験できます</small>
         </a>
 
+        <a className="demo-login-link demo-login-link-data" href="/demo-part2">
+          <span>Family ID・DB情報整合性確認デモ</span>
+          <small>Googleログイン後にテスト家族を切り替えます</small>
+        </a>
+
         <p className="login-note">
           初めての方はGoogle認証の完了と同時にアカウントが作成されます。
           続行すると、利用規約とプライバシーポリシーに同意したものとみなされます。
