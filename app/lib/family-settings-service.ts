@@ -230,20 +230,12 @@ async function rpc(
 
   if (!response.ok) {
     let message = "";
-    let upstreamCode = "";
     try {
-      const value = await response.json() as { code?: unknown; message?: unknown };
-      upstreamCode = typeof value.code === "string" ? value.code : "";
+      const value = await response.json() as { message?: unknown };
       message = typeof value.message === "string" ? value.message : "";
     } catch {
       // Upstream error bodies are intentionally not retained or exposed.
     }
-    console.error("[family-settings] Supabase RPC failed", {
-      functionName,
-      status: response.status,
-      code: upstreamCode,
-      message,
-    });
     if (message === "family_account_not_found") {
       throw new FamilySettingsError("family_account_not_found", 403);
     }
