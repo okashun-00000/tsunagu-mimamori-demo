@@ -409,7 +409,7 @@ test("production demo accepts a valid Supabase session and hashes its identity",
   }
 });
 
-test("POST /api/demo/analyze returns a bounded family report without persistence", async () => {
+test("POST /api/demo/analyze returns a bounded family report without a raw transcript", async () => {
   const saved = saveEnvironment();
   const originalFetch = globalThis.fetch;
   configureLocalDemo();
@@ -445,6 +445,7 @@ test("POST /api/demo/analyze returns a bounded family report without persistence
     });
     assert.equal(response.status, 200);
     assert.equal(response.headers.get("cache-control"), "private, no-store");
+    assert.equal(response.headers.get("x-demo-result-persisted"), "false");
     const payload = await response.json();
     assert.equal(payload.personId, "kazuko");
     assert.equal(payload.report.status, "normal");
@@ -464,6 +465,63 @@ test("POST /api/demo/analyze returns a bounded family report without persistence
       "status", "statusMessage", "summary", "insight", "topics", "dailyState",
     ]);
     assert.match(openAiRequestBody.input[0].content[0].text, /庭のトマト/);
+  } finally {
+    globalThis.fetch = originalFetch;
+    restoreEnvironment(saved);
+  }
+});
+
+test("POST /api/demo/analyze stores only the summarized result for the selected demo person", async () => {
+  const saved = saveEnvironment();
+  const originalFetch = globalThis.fetch;
+  configureLocalDemo();
+  process.env.SUPABASE_URL = "https://personal-demo.supabase.co";
+  process.env.SUPABASE_SECRET_KEY = "sb_secret_personal_demo_test";
+  let storedBody = null;
+  let storedHeaders = null;
+
+  globalThis.fetch = async (input, init) => {
+    const url = String(input);
+    if (url === "https://api.openai.com/v1/responses") {
+      return Response.json({
+        output: [{
+          type: "message",
+          content: [{ type: "output_text", text: JSON.stringify(modelAnalysis) }],
+        }],
+      });
+    }
+    assert.match(url, /personal-demo\.supabase\.co\/rest\/v1\/rpc\/ingest_call_result$/);
+    storedBody = JSON.parse(String(init?.body));
+    storedHeaders = new Headers(init?.headers);
+    return new Response(null, { status: 204 });
+  };
+
+  try {
+    const response = await apiRequest("/api/demo/analyze", {
+      body: JSON.stringify({
+        personId: "yuko",
+        startedAt: "2026-09-05T03:00:00.000Z",
+        endedAt: "2026-09-05T03:01:05.000Z",
+        durationSeconds: 65,
+        transcript: [
+          { speaker: "assistant", text: "由美さんから伝言を預かっています。" },
+          { speaker: "user", text: "わかったよ。電話を待っているね。" },
+        ],
+      }),
+      headers: { "content-type": "application/json" },
+    });
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("x-demo-result-persisted"), "true");
+    assert.equal(storedHeaders.get("apikey"), process.env.SUPABASE_SECRET_KEY);
+    assert.equal(storedBody.target_family_id, "10000000-0000-4000-8000-000000000102");
+    assert.equal(storedBody.target_person_id, "30000000-0000-4000-8000-000000000102");
+    assert.equal(storedBody.target_summary, modelAnalysis.summary);
+    assert.equal(storedBody.target_meal_status, modelAnalysis.dailyState.meal.summary);
+    assert.equal(storedBody.target_activity_status, modelAnalysis.dailyState.activity.summary);
+    assert.equal(storedBody.target_started_at, "2026-09-05T03:00:00.000Z");
+    assert.equal(storedBody.target_ended_at, "2026-09-05T03:01:05.000Z");
+    assert.equal(JSON.stringify(storedBody).includes("わかったよ"), false);
+    assert.equal("transcript" in storedBody, false);
   } finally {
     globalThis.fetch = originalFetch;
     restoreEnvironment(saved);

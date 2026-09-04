@@ -106,7 +106,7 @@ function DemoLanding({ onSelect }: { onSelect: (person: DemoPerson) => void }) {
 
         <aside className="demo-privacy-note">
           <span aria-hidden="true">⌾</span>
-          <div><strong>安心してお試しください</strong><p>この体験で表示・入力される情報は、デモ終了後にデータベースへ保存されません。</p></div>
+          <div><strong>保存する内容を限定しています</strong><p>通話結果の要約と項目別の状態はデータベースへ保存します。音声と会話全文は保存しません。</p></div>
         </aside>
       </main>
     </div>
@@ -228,9 +228,9 @@ export default function DemoFamilyApp() {
       <DemoHeader onBack={() => { setSelectedId(null); setView("home"); }} />
       <div className="demo-mode-strip">
         <span>体験デモ</span>
-        <p>{person.name}の家族画面を表示しています。データベースへの保存は行いません。</p>
+        <p>{person.name}の家族画面を表示しています。通話結果の要約はデータベースへ保存されます。</p>
         {latestReport ? (
-          <button type="button" onClick={resetDemoReport}>今回のログを消去</button>
+          <button type="button" onClick={resetDemoReport}>画面の一時表示を戻す</button>
         ) : null}
       </div>
       <main className="family-home-main demo-family-main">
