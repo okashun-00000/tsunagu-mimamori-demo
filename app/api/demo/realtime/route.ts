@@ -1,4 +1,8 @@
-import { isDemoCallPersonId } from "../../../demo/demo-call-subjects.js";
+import {
+  demoCallSubject,
+  isDemoCallPersonId,
+  type DemoCallPersonId,
+} from "../../../demo/demo-call-subjects.js";
 import { authorizeDemoApiRequest } from "../../../lib/demo-api-auth.js";
 import {
   createDemoRealtimeCall,
@@ -8,6 +12,54 @@ import {
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+const FAMILY_MESSAGE_MAX_LENGTH = 160;
+
+async function loadPriorityFamilyMessage(personId: DemoCallPersonId) {
+  const supabaseUrl = process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+  const supabaseSecretKey =
+    process.env.SUPABASE_SECRET_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY ?? "";
+  if (!supabaseUrl || !supabaseSecretKey) return null;
+
+  let rpcUrl: URL;
+  try {
+    rpcUrl = new URL(
+      "/rest/v1/rpc/get_demo_priority_family_message",
+      supabaseUrl.endsWith("/") ? supabaseUrl : `${supabaseUrl}/`,
+    );
+  } catch {
+    return null;
+  }
+
+  const person = demoCallSubject(personId);
+  try {
+    const response = await fetch(rpcUrl, {
+      method: "POST",
+      cache: "no-store",
+      headers: {
+        Accept: "application/json",
+        apikey: supabaseSecretKey,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        target_family_id: person.familyId,
+        target_person_id: person.personId,
+      }),
+      signal: AbortSignal.timeout(5_000),
+    });
+    if (!response.ok) return null;
+    const value: unknown = await response.json();
+    if (!Array.isArray(value) || value.length === 0) return null;
+    const content = (value[0] as { content?: unknown } | undefined)?.content;
+    if (typeof content !== "string") return null;
+    const normalized = content.replace(/\s+/gu, " ").trim();
+    return normalized && [...normalized].length <= FAMILY_MESSAGE_MAX_LENGTH
+      ? normalized
+      : null;
+  } catch {
+    return null;
+  }
+}
 
 function errorMessage(code: DemoRealtimeError["code"] | "person_not_available") {
   switch (code) {
@@ -46,10 +98,12 @@ export async function POST(request: Request) {
   }
 
   try {
+    const priorityFamilyMessage = await loadPriorityFamilyMessage(personIds[0]);
     const result = await createDemoRealtimeCall({
       personId: personIds[0],
       sdp: await readBoundedSdp(request),
       safetyIdentifier: authorization.safetyIdentifier,
+      priorityFamilyMessage,
     });
     return new Response(result.answerSdp, {
       status: 200,

@@ -14,6 +14,7 @@ const managedEnvironmentNames = [
   "OPENAI_DEMO_TRANSCRIPTION_MODEL",
   "OPENAI_DEMO_VOICE",
   "SUPABASE_PUBLISHABLE_KEY",
+  "SUPABASE_SECRET_KEY",
   "SUPABASE_URL",
   "VERCEL",
   "VERCEL_ENV",
@@ -163,6 +164,58 @@ test("realtime demo accepts all three configured people with their top-priority 
       assert.equal(response.status, 200);
       assert.equal(response.headers.get("x-demo-conversation-context"), "configured");
     }
+  } finally {
+    globalThis.fetch = originalFetch;
+    restoreEnvironment(saved);
+  }
+});
+
+test("realtime demo speaks the newest database family message before every other topic", async () => {
+  const saved = saveEnvironment();
+  const originalFetch = globalThis.fetch;
+  configureLocalDemo();
+  process.env.SUPABASE_URL = "https://personal-demo.supabase.co";
+  process.env.SUPABASE_SECRET_KEY = "sb_secret_personal_demo_test";
+  const familyMessage = "娘の由美さんから、明日の午後3時ごろ電話するねと伝えてください";
+  let supabaseRequests = 0;
+  let openAiRequests = 0;
+  let observedSupabaseKey = "";
+  let observedSupabaseBody = null;
+  let observedSession = null;
+
+  globalThis.fetch = async (input, init) => {
+    const url = String(input);
+    if (url.includes("personal-demo.supabase.co/rest/v1/rpc/get_demo_priority_family_message")) {
+      supabaseRequests += 1;
+      const headers = new Headers(init?.headers);
+      observedSupabaseKey = headers.get("apikey") ?? "";
+      observedSupabaseBody = JSON.parse(String(init?.body));
+      return Response.json([{ content: familyMessage }]);
+    }
+    openAiRequests += 1;
+    observedSession = JSON.parse(String(init?.body.get("session")));
+    return new Response(answerSdp, { status: 201, headers: { "content-type": "application/sdp" } });
+  };
+
+  try {
+    const response = await apiRequest("/api/demo/realtime?personId=yuko", {
+      body: offerSdp,
+      headers: { "content-type": "application/sdp" },
+    });
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("x-demo-conversation-context"), "database");
+    assert.equal(supabaseRequests, 1);
+    assert.equal(openAiRequests, 1);
+    assert.equal(observedSupabaseKey, process.env.SUPABASE_SECRET_KEY);
+    assert.deepEqual(observedSupabaseBody, {
+      target_family_id: "10000000-0000-4000-8000-000000000102",
+      target_person_id: "30000000-0000-4000-8000-000000000102",
+    });
+    assert.match(observedSession.instructions, new RegExp(familyMessage));
+    assert.match(observedSession.instructions, /挨拶の直後/);
+    assert.match(observedSession.instructions, /食欲低下とだるさ/);
+    assert.ok(observedSession.instructions.indexOf(familyMessage) < observedSession.instructions.indexOf("食欲低下とだるさ"));
+    assert.equal(JSON.stringify(observedSession).includes(process.env.SUPABASE_SECRET_KEY), false);
   } finally {
     globalThis.fetch = originalFetch;
     restoreEnvironment(saved);
