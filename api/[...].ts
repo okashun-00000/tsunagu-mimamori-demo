@@ -4,7 +4,7 @@ import {
   POST as postConversationContext,
 } from "../app/api/family/conversation-context/route.js";
 import { GET as getFamilyHome } from "../app/api/family/home/route.js";
-import { POST as postFamilyLink } from "../app/api/family/link/route.js";
+import { DELETE as deleteFamilyLink, POST as postFamilyLink } from "../app/api/family/link/route.js";
 import { GET as getPocValidation } from "../app/api/family/poc-validation/route.js";
 import {
   GET as getFamilyProfile,
@@ -39,7 +39,7 @@ const routes = new Map<string, VercelApiRoute>([
     ["DELETE", deleteConversationContext],
   ])],
   ["/api/family/home", new Map([["GET", getFamilyHome]])],
-  ["/api/family/link", new Map([["POST", postFamilyLink]])],
+  ["/api/family/link", new Map([["POST", postFamilyLink], ["DELETE", deleteFamilyLink]])],
   ["/api/family/poc-validation", new Map([["GET", getPocValidation]])],
   ["/api/family/profile", new Map([
     ["GET", getFamilyProfile],

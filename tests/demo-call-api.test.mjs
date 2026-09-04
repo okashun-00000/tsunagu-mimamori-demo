@@ -257,7 +257,7 @@ test("public judge flag allows only the canonical Vercel Production domain", asy
     const canonicalResponse = await apiRequest("/api/demo/realtime?personId=kazuko", {
       body: offerSdp,
       headers: { "content-type": "application/sdp" },
-      origin: "https://tsunagu-mimamori.vercel.app",
+      origin: "https://tsunagu-mimamori-demo.vercel.app",
     });
     assert.equal(canonicalResponse.status, 200);
     assert.match(safetyIdentifier, /^[a-f0-9]{64}$/);

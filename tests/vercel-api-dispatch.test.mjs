@@ -9,7 +9,7 @@ const expectedRoutes = new Map([
   ["/api/demo/realtime", ["POST"]],
   ["/api/family/conversation-context", ["GET", "POST", "DELETE"]],
   ["/api/family/home", ["GET"]],
-  ["/api/family/link", ["POST"]],
+  ["/api/family/link", ["POST", "DELETE"]],
   ["/api/family/poc-validation", ["GET"]],
   ["/api/family/profile", ["GET", "PATCH"]],
   ["/api/family/records", ["GET"]],

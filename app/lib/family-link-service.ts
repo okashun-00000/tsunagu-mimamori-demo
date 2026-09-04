@@ -38,3 +38,30 @@ export async function linkGoogleUserToFamily(
   if (message.includes("shared_family_not_found")) throw new FamilyLinkError("family_not_found");
   throw new FamilyLinkError("unavailable");
 }
+
+export async function unlinkGoogleUserFromFamily(
+  config: { supabaseUrl: string; supabaseSecretKey: string },
+  input: { authUserId: string },
+): Promise<void> {
+  if (!UUID.test(input.authUserId) || !config.supabaseUrl || !config.supabaseSecretKey) {
+    throw new FamilyLinkError("unavailable");
+  }
+  const base = config.supabaseUrl.endsWith("/") ? config.supabaseUrl : `${config.supabaseUrl}/`;
+  let response: Response;
+  try {
+    const url = new URL("rest/v1/family_account", base);
+    url.searchParams.set("auth_user_id", `eq.${input.authUserId}`);
+    response = await fetch(url, {
+      method: "DELETE",
+      headers: {
+        Authorization: `Bearer ${config.supabaseSecretKey}`,
+        apikey: config.supabaseSecretKey,
+        Prefer: "return=minimal",
+      },
+      signal: AbortSignal.timeout(5_000),
+    });
+  } catch {
+    throw new FamilyLinkError("unavailable");
+  }
+  if (!response.ok) throw new FamilyLinkError("unavailable");
+}

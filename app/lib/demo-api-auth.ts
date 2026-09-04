@@ -34,7 +34,7 @@ function isExplicitPublicJudgeDeployment(request: Request) {
     return url.hostname.endsWith(".vercel.app");
   }
   return process.env.VERCEL_ENV === "production"
-    && url.hostname === "tsunagu-mimamori.vercel.app";
+    && url.hostname === "tsunagu-mimamori-demo.vercel.app";
 }
 
 async function hashSafetyIdentifier(principal: string) {

@@ -1,5 +1,5 @@
 import { BoundedJsonRequestError, readBoundedJson } from "../../../lib/bounded-json-request.js";
-import { FamilyLinkError, linkGoogleUserToFamily } from "../../../lib/family-link-service.js";
+import { FamilyLinkError, linkGoogleUserToFamily, unlinkGoogleUserFromFamily } from "../../../lib/family-link-service.js";
 import { authenticateSupabaseRequest } from "../../../lib/supabase-request-auth.js";
 
 export const runtime = "nodejs";
@@ -31,5 +31,20 @@ export async function POST(request: Request) {
       if (cause.code === "family_target_ambiguous") return error(409, cause.code, "見守り対象を1人に設定してください。");
     }
     return error(503, "family_link_unavailable", "連携できませんでした。時間をおいて再度お試しください。");
+  }
+}
+
+export async function DELETE(request: Request) {
+  try {
+    const auth = await authenticateSupabaseRequest(request);
+    if (!auth.configured) return error(503, "authentication_not_configured", "ログイン設定を確認してください。");
+    if (!auth.user) return error(401, "authentication_required", "ログインが必要です。");
+    await unlinkGoogleUserFromFamily({
+      supabaseUrl: process.env.SUPABASE_URL ?? "",
+      supabaseSecretKey: process.env.SUPABASE_SECRET_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY ?? "",
+    }, { authUserId: auth.user.id });
+    return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
+  } catch {
+    return error(503, "family_unlink_unavailable", "家族から退出できませんでした。時間をおいて再度お試しください。");
   }
 }
