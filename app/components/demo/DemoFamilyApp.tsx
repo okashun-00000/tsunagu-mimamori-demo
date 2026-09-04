@@ -47,7 +47,11 @@ function DemoHeader({ onBack }: { onBack?: () => void }) {
           <button className="demo-back-button" type="button" onClick={onBack}>
             <span aria-hidden="true">‹</span> 体験する人を選ぶ
           </button>
-        ) : <span />}
+        ) : (
+          <a className="demo-back-button" href="/login">
+            <span aria-hidden="true">‹</span> ログイン画面へ戻る
+          </a>
+        )}
         <MimoriaLogo />
         <span className="demo-header-label">審査デモ</span>
       </div>
