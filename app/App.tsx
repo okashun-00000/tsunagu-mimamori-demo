@@ -318,6 +318,10 @@ export default function App() {
     "physical_condition",
   ];
   const insight = report.ai_insight || report.baseline_changes[0]?.summary;
+  const careRecipientName = report.care_recipient.display_name;
+  const profilePhoto = careRecipientName.includes("鈴木") || careRecipientName.includes("正一")
+    ? "/shoichi-profile.png?v=1"
+    : "/mother-profile.jpg";
 
   return (
     <div className="family-home-app">
@@ -326,10 +330,10 @@ export default function App() {
       <main id="home" className="family-home-main">
         <section className="person-status-card" aria-labelledby="today-person-name">
           <div className="person-summary">
-            <Image className="mother-avatar" src="/mother-profile.jpg" width={76} height={76} alt="お母さんのプロフィール写真" priority unoptimized />
+            <Image className="mother-avatar" src={profilePhoto} width={76} height={76} alt={`${careRecipientName}のプロフィール写真`} priority unoptimized />
             <div>
               <p className="relationship-label">見守り中</p>
-              <h1 id="today-person-name">{report.care_recipient.display_name}</h1>
+              <h1 id="today-person-name">{careRecipientName}</h1>
               <p>
                 {report.last_call
                   ? `最終通話 ${formatCallDateTime(report.last_call.called_at)}`
