@@ -103,7 +103,7 @@ test("renders the judge call demo with summary-only database persistence", async
   assert.match(source, /conversation\.item\.added/);
   assert.match(source, /previous_item_id/);
   assert.match(source, /画面の一時表示を戻す/);
-  assert.match(source, /通話結果の要約と項目別の状態はデータベースへ保存します/);
+  assert.match(source, /通話結果の要約と項目別の状態をデータベースへ保存します/);
   assert.match(source, /音声と会話全文は保存しません/);
   assert.doesNotMatch(source, /データベースには保存しません/);
   assert.match(source, /MIMORIAに伝えてほしいこと/);

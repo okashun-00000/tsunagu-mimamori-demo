@@ -170,7 +170,7 @@ export default function DemoRecordsView({
 
   return (
     <>
-      <header className="family-page-heading"><span className="demo-page-kicker">CONVERSATION HISTORY</span><h1>会話の記録</h1><p>{person.name}との会話から共有された、日々の様子です。</p></header>
+      <header className="family-page-heading"><h1>会話の記録</h1><p>{person.name}との会話から共有された、日々の様子です。</p></header>
       <section className="calendar-strip" aria-label="表示する週と日付">
         <div className="calendar-month">
           <button type="button" aria-label="前の週" onClick={() => shiftWeek(-1)}>‹</button>

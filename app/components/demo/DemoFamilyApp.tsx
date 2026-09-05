@@ -67,8 +67,7 @@ function DemoLanding({ onSelect }: { onSelect: (person: DemoPerson) => void }) {
       <DemoHeader />
       <main className="demo-landing-main">
         <section className="demo-intro">
-          <span className="demo-eyebrow">MIMORIA EXPERIENCE</span>
-          <h1>家族を、そっと近くに感じる見守り</h1>
+          <h1>家族を、そっと近くに<br />感じる見守り</h1>
           <p>MIMORIAとの自然な会話から届く、ご家族のいつもの様子と小さな変化をご覧ください。</p>
         </section>
 
@@ -104,10 +103,6 @@ function DemoLanding({ onSelect }: { onSelect: (person: DemoPerson) => void }) {
           </div>
         </section>
 
-        <aside className="demo-privacy-note">
-          <span aria-hidden="true">⌾</span>
-          <div><strong>保存する内容を限定しています</strong><p>通話結果の要約と項目別の状態はデータベースへ保存します。音声と会話全文は保存しません。</p></div>
-        </aside>
       </main>
     </div>
   );
@@ -250,8 +245,6 @@ function DemoHome({ person, report, hasFreshReport, onCall }: { person: DemoPers
         </section>
       ) : null}
 
-      {person.canCall ? <DemoFamilyMessageCard person={person} /> : null}
-
       <section className="person-status-card">
         <div className="person-summary">
           <Image className="demo-profile-photo" src={person.photo} alt={`${person.name}のプロフィール写真`} width={76} height={76} priority unoptimized />
@@ -266,6 +259,8 @@ function DemoHome({ person, report, hasFreshReport, onCall }: { person: DemoPers
           </div>
         </div>
       </section>
+
+      {person.canCall ? <DemoFamilyMessageCard person={person} /> : null}
 
       {!hasFreshReport ? <div className="demo-data-boundary"><span>{formatDemoDate(reportDate)}までのデモデータ</span></div> : null}
 

@@ -269,3 +269,39 @@ body:has(.demo-judge-app),body:has(.demo-judge-shell){margin:0;background:#f5f7f
 .demo-family-app .demo-highlights p:nth-child(3):after{background-image:url('/demo-highlight-mood.png')!important}
 /* Profile remains available from the bottom navigation. */
 .demo-family-app .person-summary:after{display:none!important}
+
+/* The judge-demo is often presented on a desktop screen from a distance.
+   Keep its supporting copy as readable as the main headings. */
+@media(min-width:601px){
+  .demo-section-title>p{font-size:15px}
+  .demo-person-status{font-size:15px}
+  .demo-person-card-body>p:first-child{font-size:15px}
+  .demo-person-card-body>span{font-size:16px}
+  .demo-person-card-body .demo-person-summary{font-size:16px;line-height:1.75}
+  .demo-person-card-body button{font-size:17px}
+  .demo-call-available{font-size:14px}
+  .demo-call-available span{font-size:11px}
+  .demo-privacy-note strong{font-size:16px}
+  .demo-privacy-note p{font-size:14px}
+
+  .demo-mode-strip span{font-size:13px}
+  .demo-mode-strip p{font-size:15px}
+  .demo-mode-strip button{font-size:13px}
+  .demo-call-entry p{font-size:15px}
+  .demo-data-boundary{font-size:13px}
+  .demo-bottom-nav button small{font-size:14px}
+
+  .demo-history-heading span{font-size:13px}
+  .demo-history-heading>strong{font-size:14px}
+  .demo-record-date>span{font-size:16px}
+  .demo-record-date small{font-size:14px}
+  .demo-record-main>div>span{font-size:14px}
+  .demo-record-main h2{font-size:20px}
+  .demo-record-main p{font-size:14px}
+  .demo-record-card summary{font-size:16px}
+  .demo-record-detail>p{font-size:16px;line-height:1.75}
+  .demo-record-detail>div{font-size:15px}
+  .demo-history-list button>span,
+  .demo-history-list button>strong,
+  .demo-history-list button>small{font-size:14px}
+}
