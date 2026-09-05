@@ -223,6 +223,102 @@ test("realtime demo speaks the newest database family message before every other
   }
 });
 
+test("demo family message can be loaded and replaced for the selected person", async () => {
+  const saved = saveEnvironment();
+  const originalFetch = globalThis.fetch;
+  configureLocalDemo();
+  process.env.SUPABASE_URL = "https://personal-demo.supabase.co";
+  process.env.SUPABASE_SECRET_KEY = "sb_secret_personal_demo_test";
+  const previousMessage = "明日の午後3時ごろ電話するねと伝えてください";
+  const replacement = "孫の運動会の写真を送ったよと伝えてください";
+  let storedBody = null;
+
+  globalThis.fetch = async (input, init) => {
+    const url = new URL(String(input));
+    const headers = new Headers(init?.headers);
+    assert.equal(headers.get("apikey"), process.env.SUPABASE_SECRET_KEY);
+
+    if (url.pathname.endsWith("/rest/v1/rpc/get_demo_priority_family_message")) {
+      assert.deepEqual(JSON.parse(String(init?.body)), {
+        target_family_id: "10000000-0000-4000-8000-000000000102",
+        target_person_id: "30000000-0000-4000-8000-000000000102",
+      });
+      return Response.json([{ content: previousMessage }]);
+    }
+    assert.ok(url.pathname.endsWith("/rest/v1/family_conversation_context"));
+    assert.equal(url.searchParams.get("on_conflict"), "id");
+    assert.equal(headers.get("prefer"), "resolution=merge-duplicates,return=minimal");
+    storedBody = JSON.parse(String(init?.body));
+    return new Response(null, { status: 201 });
+  };
+
+  try {
+    const loaded = await apiRequest("/api/demo/message?personId=yuko", { method: "GET" });
+    assert.equal(loaded.status, 200);
+    assert.deepEqual(await loaded.json(), { personId: "yuko", message: previousMessage });
+
+    const stored = await apiRequest("/api/demo/message?personId=yuko", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ content: `  ${replacement}  ` }),
+    });
+    assert.equal(stored.status, 201);
+    assert.deepEqual(await stored.json(), { personId: "yuko", message: replacement });
+    assert.equal(storedBody.id, "44000000-0000-4000-8000-000000000102");
+    assert.equal(storedBody.family_id, "10000000-0000-4000-8000-000000000102");
+    assert.equal(storedBody.person_id, "30000000-0000-4000-8000-000000000102");
+    assert.equal(storedBody.content, replacement);
+    assert.equal(storedBody.status, "active");
+    assert.equal(storedBody.usage_mode, "ongoing");
+    assert.equal(storedBody.priority, 100);
+    assert.equal(storedBody.context_kind, "family_message");
+    assert.ok(Number.isFinite(Date.parse(storedBody.created_at)));
+    assert.equal(storedBody.created_at, storedBody.updated_at);
+  } finally {
+    globalThis.fetch = originalFetch;
+    restoreEnvironment(saved);
+  }
+});
+
+test("demo family message rejects invalid person and content before database access", async () => {
+  const saved = saveEnvironment();
+  const originalFetch = globalThis.fetch;
+  configureLocalDemo();
+  process.env.SUPABASE_URL = "https://personal-demo.supabase.co";
+  process.env.SUPABASE_SECRET_KEY = "sb_secret_personal_demo_test";
+  let fetchCount = 0;
+  globalThis.fetch = async () => {
+    fetchCount += 1;
+    throw new Error("invalid input must not reach the database");
+  };
+
+  try {
+    const invalidPerson = await apiRequest("/api/demo/message?personId=unknown", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ content: "伝言" }),
+    });
+    assert.equal(invalidPerson.status, 400);
+
+    for (const body of [
+      { content: "" },
+      { content: "あ".repeat(161) },
+      { content: "伝言", family_id: "10000000-0000-4000-8000-000000000103" },
+    ]) {
+      const response = await apiRequest("/api/demo/message?personId=yuko", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      assert.equal(response.status, 400);
+    }
+    assert.equal(fetchCount, 0);
+  } finally {
+    globalThis.fetch = originalFetch;
+    restoreEnvironment(saved);
+  }
+});
+
 test("realtime demo rejects unknown people and oversized SDP before OpenAI", async () => {
   const saved = saveEnvironment();
   const originalFetch = globalThis.fetch;

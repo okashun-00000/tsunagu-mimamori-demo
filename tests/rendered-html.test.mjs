@@ -98,12 +98,15 @@ test("renders the judge call demo with summary-only database persistence", async
   assert.match(source, /RTCPeerConnection/);
   assert.match(source, /\/api\/demo\/realtime/);
   assert.match(source, /\/api\/demo\/analyze/);
+  assert.match(source, /\/api\/demo\/message/);
   assert.match(source, /sessionStorage/);
   assert.match(source, /conversation\.item\.added/);
   assert.match(source, /previous_item_id/);
   assert.match(source, /画面の一時表示を戻す/);
   assert.match(source, /通話結果の要約と項目別の状態はデータベースへ保存します/);
   assert.match(source, /音声と会話全文は保存しません/);
+  assert.match(source, /MIMORIAに伝えてほしいこと/);
+  assert.match(source, /次の通話でほかの話題より先に伝えます/);
   assert.match(source, /sessionStorage\.removeItem\(storageKey\(person\.id\)\)/);
   assert.match(source, /AUGUST_2026_RECORDS/);
   assert.match(source, /過去の記録/);

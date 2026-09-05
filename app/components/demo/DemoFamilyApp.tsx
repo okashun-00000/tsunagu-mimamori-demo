@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import type { DailyStateKey } from "../../types/family-care";
 import {
   demoDate,
@@ -113,6 +113,127 @@ function DemoLanding({ onSelect }: { onSelect: (person: DemoPerson) => void }) {
   );
 }
 
+function DemoFamilyMessageCard({ person }: { person: DemoPerson }) {
+  const [content, setContent] = useState("");
+  const [savedMessage, setSavedMessage] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [feedback, setFeedback] = useState("");
+  const normalized = content.replace(/\s+/gu, " ").trim();
+  const characterCount = [...content].length;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let active = true;
+
+    void fetch(`/api/demo/message?personId=${encodeURIComponent(person.id)}`, {
+      cache: "no-store",
+      signal: controller.signal,
+    })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("load_failed");
+        const payload = await response.json() as { message?: unknown };
+        if (payload.message !== null && typeof payload.message !== "string") {
+          throw new Error("invalid_response");
+        }
+        if (active) setSavedMessage(payload.message ?? null);
+      })
+      .catch((error: unknown) => {
+        if (error instanceof DOMException && error.name === "AbortError") return;
+        if (active) setFeedback("保存済みの内容を取得できませんでした。");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [person.id]);
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!normalized || characterCount > 160 || saving) return;
+    setSaving(true);
+    setFeedback("");
+    try {
+      const response = await fetch(
+        `/api/demo/message?personId=${encodeURIComponent(person.id)}`,
+        {
+          method: "POST",
+          cache: "no-store",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ content: normalized }),
+        },
+      );
+      const payload = await response.json() as { message?: unknown };
+      if (!response.ok || typeof payload.message !== "string") {
+        throw new Error("save_failed");
+      }
+      setSavedMessage(payload.message);
+      setContent("");
+      setFeedback("保存しました。次の通話で最初に伝えます。");
+    } catch {
+      setFeedback("保存できませんでした。時間をおいて再度お試しください。");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <section className="home-section family-context-card demo-family-message-card" aria-labelledby="demo-family-message-title">
+      <div className="family-context-heading">
+        <span className="family-context-icon" aria-hidden="true">✦</span>
+        <div>
+          <h2 id="demo-family-message-title">MIMORIAに伝えてほしいこと</h2>
+          <p>ここで保存した内容は、次の通話でほかの話題より先に伝えます。</p>
+        </div>
+      </div>
+      <form className="family-context-form" onSubmit={save}>
+        <label className="visually-hidden" htmlFor={`demo-family-message-${person.id}`}>
+          MIMORIAに伝えてほしいこと
+        </label>
+        <textarea
+          id={`demo-family-message-${person.id}`}
+          value={content}
+          maxLength={160}
+          rows={3}
+          disabled={saving}
+          placeholder="例：明日の午後3時ごろ電話するねと伝えてください"
+          onChange={(event) => {
+            setContent(event.target.value);
+            setFeedback("");
+          }}
+        />
+        <div className="family-context-form-footer">
+          <span>{characterCount}/160文字</span>
+          <button
+            className="family-context-save"
+            type="submit"
+            disabled={!normalized || characterCount > 160 || saving}
+          >
+            {saving ? "保存中…" : "MIMORIAに伝える"}
+          </button>
+        </div>
+      </form>
+      <div className="family-context-feedback" aria-live="polite" role="status">
+        {feedback ? <p className={feedback.startsWith("保存しました") ? "family-context-success" : "family-context-error"}>{feedback}</p> : null}
+      </div>
+      <div className="family-context-list" aria-busy={loading}>
+        <div className="family-context-list-heading"><h3>現在の最優先メッセージ</h3></div>
+        {loading ? <p className="family-context-empty">読み込み中…</p> : null}
+        {!loading && !savedMessage ? <p className="family-context-empty">まだ登録されていません。</p> : null}
+        {!loading && savedMessage ? (
+          <article className="family-context-item">
+            <div className="family-context-item-copy"><span>ご家族から</span><p>「{savedMessage}」</p></div>
+          </article>
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
 function DemoHome({ person, report, hasFreshReport, onCall }: { person: DemoPerson; report: DemoReport; hasFreshReport: boolean; onCall: () => void }) {
   const observations = Object.entries(report.dailyState) as Array<[DailyStateKey, NonNullable<DemoReport["dailyState"][DailyStateKey]>]>;
   const reportDate = hasFreshReport ? new Date() : demoDate(1);
@@ -128,6 +249,8 @@ function DemoHome({ person, report, hasFreshReport, onCall }: { person: DemoPers
           <button type="button" onClick={onCall}>MIMORIAとの会話を試す <span aria-hidden="true">→</span></button>
         </section>
       ) : null}
+
+      {person.canCall ? <DemoFamilyMessageCard person={person} /> : null}
 
       <section className="person-status-card">
         <div className="person-summary">
