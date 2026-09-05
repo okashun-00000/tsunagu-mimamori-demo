@@ -651,8 +651,8 @@ export default function DemoCallExperience<TResult = unknown>({
           <div className={styles.readyCopy}>
             <p>開始するとマイクの確認が表示されます。普段の電話のように、そのまま話しかけてください。</p>
             <ul>
-              <li>会話内容は、このデモ画面の更新だけに使います</li>
-              <li>データベースには保存しません</li>
+              <li>通話結果の要約と項目別の状態をデータベースへ保存します</li>
+              <li>音声と会話全文は保存しません</li>
             </ul>
           </div>
         ) : null}
